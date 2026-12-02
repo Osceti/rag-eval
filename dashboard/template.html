@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG evaluation dashboard</title>
+<meta name="description" content="How well a retrieval-augmented QA system finds, cites and refuses, and how much a perfect score on 25 questions is really worth.">
+<style>
+:root {
+  --bg: #fbfaf8; --surface: #ffffff; --ink: #1b1d21; --ink-2: #3a3f47; --muted: #636b76;
+  --line: #e3e1dc; --soft: #f2f0ec; --accent: #5f44ab; --accent-soft: #ece7f8;
+  --ok: #5f44ab; --partial: #c27a12; --partial-soft: #fbefdc; --trap: #8b939e; --bad: #b3261e;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131417; --surface: #1b1c20; --ink: #ecebe8; --ink-2: #c9c8c4; --muted: #9a9ca3;
+    --line: #2d2f35; --soft: #222328; --accent: #a993ef; --accent-soft: #2a2440;
+    --ok: #a993ef; --partial: #e9a640; --partial-soft: #3a2c15; --trap: #6f757e; --bad: #f2827a;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131417; --surface: #1b1c20; --ink: #ecebe8; --ink-2: #c9c8c4; --muted: #9a9ca3;
+  --line: #2d2f35; --soft: #222328; --accent: #a993ef; --accent-soft: #2a2440;
+  --ok: #a993ef; --partial: #e9a640; --partial-soft: #3a2c15; --trap: #6f757e; --bad: #f2827a;
+}
+* { box-sizing: border-box; }
+html { color-scheme: light dark; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 48px 16px 40px; }
+a { color: var(--accent); text-underline-offset: 3px; }
+h1 { font-size: clamp(30px, 5.4vw, 46px); line-height: 1.1; letter-spacing: -0.02em; margin: 14px 0 16px; max-width: 20ch; }
+h2 { font-size: 22px; letter-spacing: -0.01em; margin: 56px 0 6px; }
+h3 { font-size: 16px; margin: 0 0 4px; }
+.sub { color: var(--muted); margin: 0 0 20px; max-width: 68ch; }
+.num { font-variant-numeric: tabular-nums; }
+.eyebrow { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--accent);
+  background: var(--accent-soft); padding: 4px 10px; border-radius: 99px; font-weight: 600; }
+.lede { font-size: 18px; color: var(--ink-2); max-width: 64ch; margin: 0 0 22px; }
+.byline { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-size: 14px; color: var(--muted); }
+.byline strong { color: var(--ink); }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 500; }
+.btn:hover { border-color: var(--accent); }
+.btn svg { width: 15px; height: 15px; }
+
+nav.tabs { position: sticky; top: 0; z-index: 4; background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(6px); display: flex; gap: 22px; border-bottom: 1px solid var(--line); margin: 36px 0 0; }
+.tabs button { all: unset; cursor: pointer; padding: 12px 2px 10px; color: var(--ink-2); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; }
+.tabs button[aria-selected="true"] { color: var(--accent); border-color: var(--accent); }
+button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible, .cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.panel { padding-top: 8px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+
+/* scoreboard */
+.score { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-top: 20px; }
+.score > div { padding: 4px 24px 4px 0; }
+.score > div + div { padding-left: 24px; border-left: 1px solid var(--line); }
+.score .k { font-size: 14px; color: var(--muted); }
+.score .v { font-size: clamp(40px, 8vw, 64px); line-height: 1.05; font-weight: 700; letter-spacing: -0.03em; }
+.score .v small { font-size: 0.42em; color: var(--muted); font-weight: 500; letter-spacing: 0; }
+.score .d { font-size: 14px; color: var(--ink-2); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 6px; margin: 22px 0 10px; }
+@media (min-width: 641px) { .grid { grid-template-columns: repeat(var(--n, 25), minmax(0, 1fr)); } }
+.cell { aspect-ratio: 1; border-radius: 6px; border: 0; cursor: pointer; font: 600 10px/1 var(--mono); color: #fff;
+  display: grid; place-items: center; transition: transform .12s ease; }
+.cell:hover { transform: translateY(-2px); }
+.cell.pass { background: var(--ok); }
+.cell.partial { background: var(--partial); }
+.cell.fail { background: var(--bad); }
+.cell.trap { background: transparent; color: var(--trap); border: 2px dashed var(--trap); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+/* ranges */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.tile .k { font-size: 14px; color: var(--ink-2); }
+.tile .v { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.tile .v span { font-size: 14px; color: var(--muted); font-weight: 500; letter-spacing: 0; margin-left: 6px; }
+.range { position: relative; height: 10px; background: var(--soft); border-radius: 99px; margin: 12px 0 6px; }
+.range .ci { position: absolute; top: 0; bottom: 0; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 99px; }
+.range .pt { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); }
+.tile .r { font-size: 13px; color: var(--muted); }
+.callout { border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; margin: 18px 0 0; color: var(--ink-2); max-width: 72ch; }
+
+/* missed */
+.missed { display: grid; gap: 14px; }
+.missed .card { display: grid; grid-template-columns: 64px 1fr; gap: 4px 16px; }
+.missed .id { font: 700 15px/1.4 var(--mono); color: var(--partial); }
+.missed .q { color: var(--muted); font-size: 14px; margin: 0 0 8px; }
+.missed p { margin: 0 0 8px; }
+.fix { font-size: 14px; background: var(--soft); border-radius: 8px; padding: 8px 12px; color: var(--ink-2); }
+.fix b { color: var(--accent); }
+
+/* configs */
+.cmp { display: grid; grid-template-columns: 170px 1fr 1fr; gap: 10px 20px; align-items: center; }
+.cmp .h { font-size: 13px; color: var(--muted); }
+.cmp .name { font: 13px/1.3 var(--mono); color: var(--ink-2); overflow-wrap: anywhere; }
+.cmp .name b { display: block; font: 600 11px/1.6 -apple-system, sans-serif; color: var(--accent); }
+.whisk { position: relative; height: 26px; }
+.whisk .axis { position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--line); }
+.whisk .ci { position: absolute; top: 50%; height: 2px; margin-top: -1px; background: var(--ink-2); }
+.whisk .ci::before, .whisk .ci::after { content: ""; position: absolute; top: -5px; height: 12px; border-left: 2px solid var(--ink-2); }
+.whisk .ci::before { left: 0; } .whisk .ci::after { right: 0; }
+.whisk .pt { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--accent); }
+.whisk .lab { position: absolute; top: -2px; right: 0; font-size: 12px; color: var(--muted); }
+.ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+.table { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); margin-top: 20px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { color: var(--muted); font-weight: 500; background: var(--soft); white-space: nowrap; }
+td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* questions */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 12px; }
+.chip { all: unset; cursor: pointer; font-size: 13px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+input[type=search] { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.qlist { display: grid; gap: 8px; margin-top: 12px; }
+details.q { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+details.q[open] { border-color: var(--accent); }
+details.q summary { cursor: pointer; list-style: none; display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; padding: 12px 14px; align-items: baseline; }
+details.q summary::-webkit-details-marker { display: none; }
+.qid { font: 600 13px/1.5 var(--mono); color: var(--muted); }
+.pill { font-size: 12px; padding: 2px 9px; border-radius: 99px; white-space: nowrap; font-weight: 600; }
+.pill.pass { background: var(--accent-soft); color: var(--accent); }
+.pill.partial { background: var(--partial-soft); color: var(--partial); }
+.pill.fail { background: var(--partial-soft); color: var(--bad); }
+.pill.trap { background: var(--soft); color: var(--ink-2); }
+.qbody { padding: 0 14px 14px 70px; }
+.qbody p { margin: 0 0 10px; overflow-wrap: anywhere; }
+.cite { font: 12px/1.4 var(--mono); background: var(--soft); color: var(--accent); padding: 1px 6px; border-radius: 5px; white-space: nowrap; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.review { margin-top: 10px; font-size: 14px; border-left: 3px solid var(--partial); padding-left: 12px; color: var(--ink-2); }
+.empty { color: var(--muted); padding: 20px 0; }
+
+/* method */
+.flow { width: 100%; height: auto; margin-top: 12px; }
+.flow text { font: 13px -apple-system, "Segoe UI", sans-serif; fill: var(--ink); }
+.flow .s { fill: var(--muted); font-size: 11.5px; }
+.flow rect { fill: var(--surface); stroke: var(--line); }
+.flow rect.hl { stroke: var(--accent); fill: var(--accent-soft); }
+.flow path { stroke: var(--muted); fill: none; }
+pre { background: var(--soft); border-radius: 8px; padding: 14px; overflow-x: auto; font: 13px/1.6 var(--mono); margin: 12px 0 0; }
+ul.plain { padding-left: 20px; margin: 8px 0 0; } ul.plain li { margin-bottom: 6px; }
+footer { border-top: 1px solid var(--line); margin-top: 64px; padding-top: 20px; font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+
+@media (max-width: 640px) {
+  .score { grid-template-columns: 1fr; }
+  .score > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; }
+  .cmp { grid-template-columns: 1fr 1fr; }
+  .cmp .name { grid-column: 1 / -1; margin-top: 8px; }
+  .cmp .h.first { display: none; }
+  .missed .card { grid-template-columns: 1fr; }
+  .qbody { padding-left: 14px; }
+  details.q summary { grid-template-columns: 38px 1fr; }
+  details.q summary .pill { grid-column: 2; justify-self: start; }
+}
+@media (prefers-reduced-motion: reduce) { .cell { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="eyebrow">RAG evaluation · school project</span>
+    <h1 id="h1"></h1>
+    <p class="lede" id="lede"></p>
+    <div class="byline">
+      <span>By <strong>Oscar Zinetti</strong>, data student at Mines de Paris × Albert School</span>
+      <a class="btn" id="code-link" href="#"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.83-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.66 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>Code</a>
+      <a class="btn" id="li-link" href="#">LinkedIn</a>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" id="t-overview" aria-controls="overview" aria-selected="true">Overview</button>
+    <button role="tab" id="t-questions" aria-controls="questions" aria-selected="false" tabindex="-1">Questions</button>
+    <button role="tab" id="t-method" aria-controls="method" aria-selected="false" tabindex="-1">Method</button>
+  </nav>
+
+  <section id="overview" class="panel" role="tabpanel" aria-labelledby="t-overview">
+    <h2>Two ways to grade the same answers</h2>
+    <p class="sub">Each square is one test question. Click one to read the answer.</p>
+    <div class="score" id="score"></div>
+    <div class="grid" id="grid" aria-label="One square per question, coloured by the manual verdict"></div>
+    <div class="legend">
+      <span><i style="background:var(--ok)"></i>Correct</span>
+      <span><i style="background:var(--partial)"></i>Partly wrong</span>
+      <span><i style="border:2px dashed var(--trap)"></i>Trap, correctly refused</span>
+    </div>
+
+    <h2>How much is 100% on 25 questions worth?</h2>
+    <p class="sub">The dot is what I measured. The band is a 95% Wilson interval: roughly, the true rates that could have given this result.</p>
+    <div class="tiles" id="tiles"></div>
+    <p class="callout" id="callout"></p>
+
+    <div id="missed-wrap">
+      <h2>What the automatic checks missed</h2>
+      <p class="sub">All three passed the automatic checks. I only noticed them when I read the answers one by one.</p>
+      <div class="missed" id="missed"></div>
+    </div>
+
+    <h2>Configurations compared</h2>
+    <p class="sub" id="cmp-sub"></p>
+    <div class="card">
+      <div class="cmp" id="cmp"></div>
+    </div>
+    <p class="callout" id="cmp-note"></p>
+    <div class="table"><table id="cfg-table"></table></div>
+  </section>
+
+  <section id="questions" class="panel" role="tabpanel" aria-labelledby="t-questions" hidden>
+    <h2 style="margin-top:28px">Every question and answer</h2>
+    <p class="sub">Citations are shown as <span class="cite">Speaker 00:00:00</span>. Traps are questions the talks cannot answer.</p>
+    <div class="filters" id="filters"></div>
+    <input type="search" id="search" placeholder="Search questions and answers" aria-label="Search questions and answers">
+    <div class="qlist" id="qlist"></div>
+  </section>
+
+  <section id="method" class="panel" role="tabpanel" aria-labelledby="t-method" hidden>
+    <h2 style="margin-top:28px">How it works</h2>
+    <p class="sub" id="method-sub"></p>
+    <svg class="flow" viewBox="0 0 900 150" role="img" aria-label="Pipeline: transcripts are split into chunks, the retriever picks the top passages, the LLM answers with citations or refuses, then automatic checks and a manual review grade the answer.">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--muted);stroke:none"/></marker></defs>
+      <rect x="4" y="30" width="150" height="70" rx="10"/><text x="20" y="60">Transcripts</text><text class="s" x="20" y="80" id="f-talks"></text>
+      <rect x="190" y="30" width="150" height="70" rx="10"/><text x="206" y="60">Chunks</text><text class="s" x="206" y="80" id="f-chunks"></text>
+      <rect x="376" y="30" width="150" height="70" rx="10"/><text x="392" y="60">Retriever</text><text class="s" x="392" y="80">3 configurations</text>
+      <rect x="562" y="30" width="150" height="70" rx="10"/><text x="578" y="60">LLM answer</text><text class="s" x="578" y="80">cites or refuses</text>
+      <rect class="hl" x="748" y="8" width="148" height="56" rx="10"/><text x="762" y="32">Automatic checks</text><text class="s" x="762" y="50">rules, reproducible</text>
+      <rect class="hl" x="748" y="76" width="148" height="56" rx="10"/><text x="762" y="100">Manual review</text><text class="s" x="762" y="118">I read all answers</text>
+      <path d="M154 65H186" marker-end="url(#ar)"/><path d="M340 65H372" marker-end="url(#ar)"/><path d="M526 65H558" marker-end="url(#ar)"/>
+      <path d="M712 65C730 65 728 36 744 36" marker-end="url(#ar)"/><path d="M712 65C730 65 728 104 744 104" marker-end="url(#ar)"/>
+    </svg>
+
+    <h2>What each check catches, and what it doesn't</h2>
+    <div class="table"><table id="checks"></table></div>
+
+    <h2>Where the ideas come from</h2>
+    <p class="sub">I didn't use an eval library. Each metric is a few lines of Python, mostly so I'd actually understand what it measures. The ideas come from:</p>
+    <ul class="plain">
+      <li><strong>BEIR</strong>: hit@k, MRR and nDCG@k for retrieval.</li>
+      <li><strong>ALCE</strong>: checking that each citation is real and supports its sentence, not just that one exists.</li>
+      <li><strong>RAGAS</strong> and <strong>RAGChecker</strong>: splitting the score into retrieval, faithfulness and correctness, so a failure points to the stage that broke.</li>
+      <li>and one I learned from the competition itself: <strong>count wrong refusals too</strong>, otherwise a system that refuses everything gets a perfect trap score.</li>
+    </ul>
+
+    <h2>Run it yourself</h2>
+    <pre><code>git clone <span id="clone"></span>
+cd rag-eval
+python -m rageval report data/ted_v1/run.json   # rebuild this page
+python -m rageval demo                          # offline end-to-end run, no API key
+pytest                                          # tests for every metric</code></pre>
+
+    <h2>Data and limits</h2>
+    <ul class="plain" id="limits"></ul>
+  </section>
+
+  <footer>
+    <span>School project, not an official product of any company. This page shows saved results: it makes no model calls and stores nothing about visitors.</span>
+    <span><a id="foot-li" href="#">Looking for a data / AI internship →</a></span>
+  </footer>
+</main>
+
+<script>
+const D = __DATA__;
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k !== null && k !== undefined)); return n; };
+const pct = (v) => `${Math.round(v * 100)}%`;
+const R = D.review, M = D.meta;
+const perfect = R.auto_pass === R.total;
+
+/* header */
+$("h1").textContent = perfect
+  ? `My RAG system scored ${R.auto_pass}/${R.total}. Here's why I don't fully trust that.`
+  : `How well does my RAG system really answer?`;
+$("lede").textContent = (M.context ? `I built a question-answering system over ${M.talks.length} TED talks for the ${M.context}. ` : "") +
+  (perfect
+    ? `It passed every automatic check. Nice, but with only 25 questions a perfect score probably says more about my test than about the system. So I put error bars on everything and went back and read every answer myself.`
+    : `What it gets right, where it fails, and how much I trust the numbers.`);
+[["code-link", M.links.code], ["li-link", M.links.linkedin], ["foot-li", M.links.linkedin]].forEach(([id, href]) => { $(id).href = href; });
+$("clone").textContent = M.links.code + ".git";
+
+/* scoreboard */
+const sb = [
+  ["Automatic checks", R.auto_pass, "retrieval, refusal and citation rules"],
+  ["Read by hand", R.manual_pass, R.partial + R.fail ? `${R.partial + R.fail} answers are partly wrong` : "no problems found"],
+];
+sb.forEach(([k, v, d]) => $("score").append(el("div", {},
+  el("div", { className: "k", textContent: k }),
+  el("div", { className: "v num" }, String(v), el("small", { textContent: ` / ${R.total}` })),
+  el("div", { className: "d", textContent: d }))));
+
+$("grid").style.setProperty("--n", Math.min(25, D.questions.length));
+D.questions.forEach((q) => {
+  const kind = q.trap && q.verdict === "pass" ? "trap" : q.verdict;
+  const label = { pass: "correct", partial: "partly wrong", fail: "wrong", trap: "trap, refused" }[kind];
+  const b = el("button", { className: `cell ${kind}`, textContent: q.id.replace(/^\D+/, ""), title: `${q.id} · ${label}: ${q.question}` });
+  b.setAttribute("aria-label", `${q.id}, ${label}`);
+  b.addEventListener("click", () => openQuestion(q.id));
+  $("grid").append(b);
+});
+
+/* intervals */
+D.headline.forEach((h) => {
+  const ci = el("div", { className: "ci" }); ci.style.left = pct(h.lo); ci.style.width = `${(h.hi - h.lo) * 100}%`;
+  const pt = el("div", { className: "pt" }); pt.style.left = pct(h.rate);
+  $("tiles").append(el("div", { className: "card tile" },
+    el("div", { className: "k", textContent: h.label }),
+    el("div", { className: "v num" }, pct(h.rate), el("span", { textContent: `${h.k} of ${h.n}` })),
+    el("div", { className: "range", title: `95% interval ${pct(h.lo)} to ${pct(h.hi)}` }, ci, pt),
+    el("div", { className: "r num", textContent: `Plausible range: ${pct(h.lo)} to ${pct(h.hi)}` })));
+});
+const traps = D.headline.find((h) => /Trap/.test(h.label));
+$("callout").textContent = (traps && traps.k === traps.n
+  ? `Refusing all ${traps.n} traps is also what you'd expect from a system that refuses only ${pct(traps.lo)} of them. `
+  : "") + `To measure a rate near 90% within ±10 points takes about ${D.planning.pm10} questions; within ±5 points, about ${D.planning.pm5}. That's the target for the next test set.`;
+
+/* missed */
+const flagged = D.questions.filter((q) => q.verdict !== "pass");
+if (!flagged.length) $("missed-wrap").hidden = true;
+flagged.forEach((q) => $("missed").append(el("div", { className: "card" },
+  el("div", { className: "id", textContent: q.id }),
+  el("div", {},
+    el("h3", { textContent: q.issue || "Partly wrong" }),
+    el("p", { className: "q", textContent: `“${q.question}”` }),
+    el("p", { textContent: q.note }),
+    q.fix ? el("div", { className: "fix" }, el("b", { textContent: "What I changed: " }), q.fix) : null))));
+
+/* configurations */
+const series = [["hit", "Retrieval hit rate"], ["decision", "Right call: answer or refuse"]];
+$("cmp").append(el("div", { className: "h first", textContent: "" }), ...series.map(([, n]) => el("div", { className: "h", textContent: n })));
+D.configs.forEach((c) => {
+  $("cmp").append(el("div", { className: "name" }, c.selected ? el("b", { textContent: "selected" }) : null, c.config));
+  series.forEach(([key]) => {
+    const m = c.metrics[key];
+    if (!m) { $("cmp").append(el("div")); return; }
+    const ci = el("div", { className: "ci" }); ci.style.left = pct(m.lo); ci.style.width = `${(m.hi - m.lo) * 100}%`;
+    const pt = el("div", { className: "pt" }); pt.style.left = pct(m.rate);
+    const w = el("div", { className: "whisk", title: `${c.config}: ${m.k}/${m.n}, 95% interval ${pct(m.lo)}–${pct(m.hi)}` }, el("div", { className: "axis" }), ci, pt);
+    $("cmp").append(w);
+  });
+});
+$("cmp").append(el("div"), ...series.map(() => el("div", { className: "ticks" }, ...["0%", "50%", "100%"].map((t) => el("span", { textContent: t })))));
+
+const sel = D.configs.find((c) => c.selected);
+$("cmp-sub").textContent = `Same questions, ${D.configs.length} retrieval setups. Whiskers are 95% intervals.`;
+const others = D.configs.filter((c) => !c.selected && c.vs_selected && c.vs_selected.decision);
+if (others.length) {
+  const gaps = others.map((c) => c.vs_selected.decision.only_selected);
+  const ps = others.map((c) => c.vs_selected.decision.p);
+  const maxGap = Math.max(...gaps), minP = Math.min(...ps);
+  $("cmp-note").textContent = minP > 0.05
+    ? `${sel.config} is ahead by ${maxGap === 1 ? "a single question" : `${maxGap} questions`}. McNemar test (paired, exact): p = ${minP.toFixed(2)}. So on this test set they're basically tied. I kept ${sel.config} anyway, but I picked it using the same questions it's scored on, which makes it look a bit better than it is.`
+    : `${sel.config} is ahead, and a paired exact test (McNemar) gives p = ${minP.toFixed(3)}, so the gap is unlikely to be luck.`;
+} else $("cmp-note").hidden = true;
+
+const extra = D.configs.some((c) => c.metrics.mrr !== undefined);
+const heads = ["Configuration", "Retrieval hit", "Right call", "Traps refused", "Cited"].concat(extra ? ["MRR", "nDCG"] : []);
+$("cfg-table").append(el("thead", {}, el("tr", {}, ...heads.map((h) => el("th", { scope: "col", textContent: h })))));
+const frac = (m) => (m ? `${m.k}/${m.n} · ${pct(m.rate)}` : "–");
+$("cfg-table").append(el("tbody", {}, ...D.configs.map((c) => el("tr", {},
+  el("td", {}, c.selected ? el("strong", { textContent: c.config }) : c.config),
+  ...[c.metrics.hit, c.metrics.decision, c.metrics.traps, c.metrics.cited].map((m) => el("td", { className: "n", textContent: frac(m) })),
+  ...(extra ? [c.metrics.mrr, c.metrics.ndcg].map((v) => el("td", { className: "n", textContent: v === undefined ? "–" : v.toFixed(2) })) : [])))));
+
+/* questions */
+const cats = ["All", ...[...new Set(D.questions.map((q) => q.category))].sort(), ...(flagged.length ? ["Flagged"] : [])];
+let cat = "All";
+cats.forEach((c) => {
+  const b = el("button", { className: "chip", textContent: c });
+  b.setAttribute("aria-pressed", c === cat);
+  b.addEventListener("click", () => { cat = c; [...$("filters").children].forEach((x) => x.setAttribute("aria-pressed", x === b)); renderQuestions(); });
+  $("filters").append(b);
+});
+$("search").addEventListener("input", () => renderQuestions());
+
+function answerNodes(text) {
+  return text.split(/\n\s*\n/).map((para) => {
+    const p = el("p");
+    para.split(/(\[[^\]]+, \d{2}:\d{2}:\d{2}\])/).forEach((part, i) => {
+      if (i % 2) p.append(el("span", { className: "cite", textContent: part.slice(1, -1).replace(", ", " ") }));
+      else p.append(part.replace(/\*([^*]+)\*/g, "$1"));
+    });
+    return p;
+  });
+}
+const langName = { fr: "French", en: "English", unknown: "?" };
+function renderQuestions() {
+  const s = $("search").value.trim().toLowerCase();
+  const shown = D.questions.filter((q) =>
+    (cat === "All" || q.category === cat || (cat === "Flagged" && q.verdict !== "pass")) &&
+    (!s || (q.question + " " + q.answer).toLowerCase().includes(s)));
+  $("qlist").replaceChildren(...shown.map((q) => {
+    const kind = q.trap && q.verdict === "pass" ? "trap" : q.verdict;
+    const pill = { pass: "Correct", partial: "Partly wrong", fail: "Wrong", trap: "Refused, as it should" }[kind];
+    const d = el("details", { className: "q", id: `q-${q.id}` },
+      el("summary", {}, el("span", { className: "qid", textContent: q.id }), el("span", { textContent: q.question }), el("span", { className: `pill ${kind}`, textContent: pill })),
+      el("div", { className: "qbody" },
+        ...answerNodes(q.answer),
+        el("div", { className: "meta" },
+          el("span", { textContent: q.category }),
+          el("span", { textContent: `Automatic checks: ${q.auto_pass ? "pass" : "fail"}` }),
+          q.lang_ok === null ? null : el("span", { textContent: `Language: ${langName[q.lang_q]} → ${langName[q.lang_a]} ${q.lang_ok ? "✓" : "✗"}` }),
+          q.correct === null || q.correct === undefined ? null : el("span", { textContent: `Matches the reference: ${q.correct ? "yes" : "no"}` })),
+        q.note ? el("div", { className: "review" }, el("strong", { textContent: `${q.issue}. ` }), q.note) : null));
+    return d;
+  }));
+  if (!shown.length) $("qlist").append(el("p", { className: "empty", textContent: "No question matches." }));
+}
+renderQuestions();
+function openQuestion(id) {
+  openTab("questions");
+  if (!document.getElementById(`q-${id}`)) { cat = "All"; $("search").value = ""; [...$("filters").children].forEach((x) => x.setAttribute("aria-pressed", x.textContent === "All")); renderQuestions(); }
+  const d = document.getElementById(`q-${id}`); d.open = true;
+  d.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  d.querySelector("summary").focus({ preventScroll: true });
+}
+
+/* method */
+$("method-sub").textContent = `The test set has ${R.total} questions over ${M.talks.join(", ")}. The retriever picks passages, the model answers with a [speaker, time] citation or says the answer isn't there, then two layers grade the answer.`;
+$("f-talks").textContent = `${M.talks.length} talks`;
+$("f-chunks").textContent = `${M.chunks} passages`;
+const checks = [
+  ["Retrieval hit", "The right passage never reached the model.", "Whether the model then used it."],
+  ["Refusal on traps", "Made-up answers to questions the talks can't answer.", `Near-miss traps that share words with the talks. Only ${traps ? traps.n : "a few"} traps here.`],
+  ["Wrong refusals", "A system that refuses too much to look safe.", "Nothing on its own: read it with the trap score."],
+  ["Citation present", "Answers with no source.", "Citations that don't support the sentence. Fixed in the toolkit: each citation must match a retrieved line."],
+  ["Language match", `Answering in the wrong language${R.lang_flags.length ? ` (${R.lang_flags.join(", ")})` : ""}.`, "Mixed-language answers; short answers."],
+  ["Manual review", "Incomplete, imprecise or off-target answers.", "Doesn't scale. So each time I found a problem by hand, I tried to turn it into an automatic check."],
+];
+$("checks").append(el("thead", {}, el("tr", {}, ...["Check", "Catches", "Misses"].map((h) => el("th", { scope: "col", textContent: h })))),
+  el("tbody", {}, ...checks.map((r) => el("tr", {}, el("td", {}, el("strong", { textContent: r[0] })), el("td", { textContent: r[1] }), el("td", { textContent: r[2] })))));
+[
+  `${R.total} questions on ${M.talks.length} talks split into ${M.chunks} passages. Numbers describe this corpus; they are not a benchmark.`,
+  M.cost ? `Estimated cost: €${M.cost.toFixed(4)} per question, with tokens estimated from character counts.` : null,
+  "Talk transcripts are not included. Answers are short generated summaries with timestamps.",
+  "The manual verdicts are my own judgement. They're next to each answer if you want to disagree.",
+].filter(Boolean).forEach((t) => $("limits").append(el("li", { textContent: t })));
+
+/* tabs */
+const tabs = ["overview", "questions", "method"];
+function openTab(name, focus) {
+  tabs.forEach((t) => {
+    const on = t === name, b = $(`t-${t}`);
+    b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; $(t).hidden = !on;
+    if (on && focus) b.focus();
+  });
+  if (location.hash !== `#${name}`) history.replaceState(null, "", name === "overview" ? location.pathname : `#${name}`);
+}
+tabs.forEach((t, i) => {
+  $(`t-${t}`).addEventListener("click", () => openTab(t));
+  $(`t-${t}`).addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") openTab(tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length], true);
+  });
+});
+if (tabs.includes(location.hash.slice(1))) openTab(location.hash.slice(1));
+</script>
+</body>
+</html>
