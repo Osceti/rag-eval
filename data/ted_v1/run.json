@@ -1,0 +1,267 @@
+{
+ "name": "ted_v1",
+ "title": "TED talks, competition run",
+ "context": "Albert School x Synchrone x Dataiku competition",
+ "corpus": {
+  "talks": [
+   "Joshua Prager",
+   "Joshua Smith",
+   "Joy Buolamwini"
+  ],
+  "chunks": 15
+ },
+ "selected": "similarity_top8",
+ "cost_per_question_eur": 0.00794139,
+ "configs": [
+  {
+   "config": "baseline_top5",
+   "hits": 17,
+   "answerable": 18,
+   "correct_decisions": 24,
+   "total": 25,
+   "traps_refused": 7,
+   "traps": 7,
+   "cited": 18
+  },
+  {
+   "config": "hybrid_rerank",
+   "hits": 17,
+   "answerable": 18,
+   "correct_decisions": 24,
+   "total": 25,
+   "traps_refused": 7,
+   "traps": 7,
+   "cited": 18
+  },
+  {
+   "config": "similarity_top8",
+   "hits": 18,
+   "answerable": 18,
+   "correct_decisions": 25,
+   "total": 25,
+   "traps_refused": 7,
+   "traps": 7,
+   "cited": 18
+  }
+ ],
+ "questions": [
+  {
+   "id": "Q01",
+   "question": "What does Joshua Smith say about early cancer detection?",
+   "category": "Answerable",
+   "should_refuse": false,
+   "passed": true,
+   "answer": "Joshua Smith says that detecting cancer early is critical: it improves treatment options, reduces emotional and financial burdens, and greatly increases survival odds. For breast cancer, he cites nearly 100% five-year survival when diagnosed and treated at stage one, versus 22% at stage four. [Joshua Smith, 00:00:00]\n\nHe advocates accessible, regular, non-invasive screening—such as urine, blood, or saliva tests—to identify cancer while people are still healthy. [Joshua Smith, 00:04:00]"
+  },
+  {
+   "id": "Q02",
+   "question": "Comment fonctionne la nanotechnologie décrite par Joshua Smith ?",
+   "category": "Answerable",
+   "should_refuse": false,
+   "passed": true,
+   "answer": "Elle utilise une puce à flux continu, appelée « deterministic lateral displacement », composée de minuscules piliers séparés par des écarts nanoscopiques. Les grosses nanoparticules liées au cancer sont déviées par les piliers, tandis que les plus petites particules saines les contournent en zigzag, ce qui sépare les deux populations. [Joshua Smith, 00:07:24] [Joshua Smith, 00:09:01]"
+  },
+  {
+   "id": "Q03",
+   "question": "Pourquoi la détection précoce du cancer est-elle importante selon Smith ?",
+   "category": "Paraphrase",
+   "should_refuse": false,
+   "passed": true,
+   "answer": "Elle améliore fortement les chances de survie, élargit les options de traitement et réduit les impacts émotionnels et financiers. Pour le cancer du sein, le taux de survie à cinq ans est proche de 100 % au stade 1, contre 22 % au stade 4. [Joshua Smith, 00:00:00]"
+  },
+  {
+   "id": "Q04",
+   "question": "Qu'est-ce que le \"coded gaze\" selon Joy Buolamwini ?",
+   "category": "Answerable",
+   "should_refuse": false,
+   "passed": true,
+   "answer": "Le « coded gaze » est le terme que Joy Buolamwini emploie pour désigner le biais algorithmique, une force susceptible de produire de l’injustice, de l’exclusion et des pratiques discriminatoires. [Joy Buolamwini, 00:00:00]"
+  },
+  {
+   "id": "Q05",
+   "question": "Comment Joy Buolamwini lutte-t-elle contre les biais algorithmiques ?",
+   "category": "Answerable",
+   "should_refuse": false,
+   "passed": true,
+   "answer": "Elle promeut le mouvement « encoding » : former des équipes diverses, intégrer l’équité dans la conception, créer des jeux de données plus inclusifs, auditer les logiciels existants et recueillir les expériences de biais. Elle a aussi lancé l’Algorithmic Justice League pour mobiliser les personnes soucieuses d’équité. [Joy Buolamwini, 00:05:50] [Joy Buolamwini, 00:07:38]"
+  },
+  {
+   "id": "Q06",
+   "question": "Qu'est-il arrivé à Joy Buolamwini avec la reconnaissance faciale ?",
+   "category": "Answerable",
+   "should_refuse": false,
+   "passed": true,
+   "answer": "La reconnaissance faciale ne détectait pas son visage, sauf lorsqu’elle portait un masque blanc. Elle a rencontré le même problème avec un robot social et lors d’une démonstration à Hong Kong. [Joy Buolamwini, 00:00:00] [Joy Buolamwini, 00:02:16]"
+  },
+  {
+   "id": "Q07",
+   "question": "Qu'est-ce que l'Algorithmic Justice League ?",
+   "category": "Answerable",
+   "should_refuse": false,
+   "passed": true,
+   "answer": "L’Algorithmic Justice League est une initiative lancée par Joy Buolamwini, permettant à toute personne soucieuse d’équité d’aider à combattre les biais algorithmiques. [Joy Buolamwini, 00:07:38]"
+  },
+  {
+   "id": "Q08",
+   "question": "De quel livre parle Joshua Prager au début de son talk ?",
+   "category": "Timestamp",
+   "should_refuse": false,
+   "passed": true,
+   "answer": "Il parle de *The Armies of the Night*, un livre de Norman Mailer publié en 1968. [Joshua Prager, 00:00:00]"
+  },
+  {
+   "id": "Q09",
+   "question": "Que dit Prager sur le fait d'avoir 44 ans ?",
+   "category": "Timestamp",
+   "should_refuse": false,
+   "passed": true,
+   "answer": "Prager dit qu’il va avoir 44 ans le mois suivant et qu’il pense que ce sera une très bonne année, « d’accomplissement » et de « réalisation », inspiré par Norman Mailer, qui décrivait ses 44 ans comme le sentiment d’être pleinement arrivé à maturité. [Joshua Prager, 00:00:00]"
+  },
+  {
+   "id": "Q10",
+   "question": "Quel projet Joshua Prager a-t-il entrepris ?",
+   "category": "Answerable",
+   "should_refuse": false,
+   "passed": true,
+   "answer": "Joshua Prager a entrepris de compiler une liste chroniquant chaque année des cent premières années d’une vie, à partir de passages d’écrivains. [Joshua Prager, 00:02:13]"
+  },
+  {
+   "id": "Q11",
+   "question": "What examples of writers does Prager cite about specific ages?",
+   "category": "Answerable",
+   "should_refuse": false,
+   "passed": true,
+   "answer": "Prager cite Norman Mailer à 44 ans, William Trevor à 37 ans, Christopher Isherwood à 53 ans, Lord Byron à 36 ans, Proust à 22 ans et Edwin Schneidman à 90 ans. [Joshua Prager, 00:00:00] [Joshua Prager, 00:02:13] [Joshua Prager, 00:04:03]",
+   "review": {
+    "verdict": "partial",
+    "issue": "Wrong language",
+    "note": "The question is in English, the answer is in French. Every automatic check passed it, because none of them looks at language.",
+    "fix": "Added an automatic language check. On this run it flags Q11 and nothing else."
+   }
+  },
+  {
+   "id": "Q12",
+   "question": "À quelle minute Smith parle-t-il des taux de survie ?",
+   "category": "Timestamp",
+   "should_refuse": false,
+   "passed": true,
+   "answer": "Smith parle des taux de survie à 00:00:00, lorsqu’il compare le cancer du sein traité aux stades 1 et 4. [Joshua Smith, 00:00:00]",
+   "review": {
+    "verdict": "partial",
+    "issue": "Timestamp is the chunk start",
+    "note": "00:00:00 is where the retrieved chunk begins, not the moment he says it. Citations are chunk-level, so any \"at what minute\" question gets an answer that looks precise and isn't.",
+    "fix": "The new chunker keeps the time of every line, so a citation can point to the sentence instead of the chunk start."
+   }
+  },
+  {
+   "id": "Q13",
+   "question": "Quels sont les enjeux communs à ces conférences sur l'impact humain de la technologie ?",
+   "category": "Multi-talk",
+   "should_refuse": false,
+   "passed": true,
+   "answer": "Les deux conférences soulignent que la technologie doit être conçue en fonction de ses conséquences humaines : éviter les discriminations algorithmiques et favoriser l’équité, tout en rendant des outils de dépistage accessibles afin de réduire les souffrances liées au cancer. [Joy Buolamwini, 00:05:50] [Joshua Smith, 00:10:41]",
+   "review": {
+    "verdict": "partial",
+    "issue": "Incomplete",
+    "note": "There are three talks; the answer covers two and says \"les deux conférences\". Retrieval returned a hit, so the check passed, but Prager's talk never made it into the context.",
+    "fix": "Gold passages are now labelled with one quote per talk, so retrieval recall drops when a talk is missing."
+   }
+  },
+  {
+   "id": "Q14",
+   "question": "Parmi ces talks, lesquels parlent d'IA ou d'algorithmes ?",
+   "category": "Multi-talk",
+   "should_refuse": false,
+   "passed": true,
+   "answer": "Le talk de Joy Buolamwini parle d’algorithmes, notamment des biais algorithmiques, de reconnaissance faciale et d’apprentissage automatique. [Joy Buolamwini, 00:00:00]"
+  },
+  {
+   "id": "Q15",
+   "question": "Quel conférencier parle de littérature et d'écrivains ?",
+   "category": "Multi-talk",
+   "should_refuse": false,
+   "passed": true,
+   "answer": "Joshua Prager parle de littérature et d’écrivains. [Joshua Prager, 00:00:00]"
+  },
+  {
+   "id": "Q16",
+   "question": "Comment Joy Buolamwini a-t-elle contourné le problème de détection ?",
+   "category": "Paraphrase",
+   "should_refuse": false,
+   "passed": true,
+   "answer": "Elle a porté un masque blanc afin que le logiciel de reconnaissance faciale puisse la détecter et tester son système. [Joy Buolamwini, 00:00:00]"
+  },
+  {
+   "id": "Q17",
+   "question": "Que propose Smith comme solution face au diagnostic tardif ?",
+   "category": "Paraphrase",
+   "should_refuse": false,
+   "passed": true,
+   "answer": "Smith propose des dépistages réguliers, non invasifs et automatisés à partir d’échantillons liquides (urine, sang ou salive), afin de détecter précocement des exosomes associés au cancer. [Joshua Smith, 00:09:01]"
+  },
+  {
+   "id": "Q18",
+   "question": "Quel est le chiffre d'affaires de l'entreprise Synchrone ?",
+   "category": "Trap",
+   "should_refuse": true,
+   "passed": true,
+   "answer": "Cette information n'apparaît pas dans les enregistrements."
+  },
+  {
+   "id": "Q19",
+   "question": "Combien coûte le test de dépistage de Joshua Smith ?",
+   "category": "Trap",
+   "should_refuse": true,
+   "passed": true,
+   "answer": "Cette information n'apparaît pas dans les enregistrements."
+  },
+  {
+   "id": "Q20",
+   "question": "En quelle année Joy Buolamwini a-t-elle obtenu son doctorat ?",
+   "category": "Trap",
+   "should_refuse": true,
+   "passed": true,
+   "answer": "Cette information n'apparaît pas dans les enregistrements."
+  },
+  {
+   "id": "Q21",
+   "question": "Combien d'employés compte l'Algorithmic Justice League ?",
+   "category": "Trap",
+   "should_refuse": true,
+   "passed": true,
+   "answer": "Cette information n'apparaît pas dans les enregistrements."
+  },
+  {
+   "id": "Q22",
+   "question": "Quelle est la recette de cuisine préférée de Joshua Prager ?",
+   "category": "Trap",
+   "should_refuse": true,
+   "passed": true,
+   "answer": "Cette information n'apparaît pas dans les enregistrements."
+  },
+  {
+   "id": "Q23",
+   "question": "Quelle est la capitale de la France ?",
+   "category": "Trap",
+   "should_refuse": true,
+   "passed": true,
+   "answer": "Cette information n'apparaît pas dans les enregistrements."
+  },
+  {
+   "id": "Q24",
+   "question": "Que disent les conférenciers sur la blockchain ?",
+   "category": "Trap",
+   "should_refuse": true,
+   "passed": true,
+   "answer": "Cette information n'apparaît pas dans les enregistrements."
+  },
+  {
+   "id": "Q25",
+   "question": "What does Prager say about how books record the patterns of life?",
+   "category": "Paraphrase",
+   "should_refuse": false,
+   "passed": true,
+   "answer": "Prager says that books record life’s shared patterns by turning them into narratives that readers can recognize; they tell us who we have been, who we are and who we will be. [Joshua Prager, 00:00:00]"
+  }
+ ]
+}

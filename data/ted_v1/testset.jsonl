@@ -1,0 +1,25 @@
+{"id": "Q01", "question": "What does Joshua Smith say about early cancer detection?", "category": "Answerable", "should_refuse": false, "gold_quotes": []}
+{"id": "Q02", "question": "Comment fonctionne la nanotechnologie décrite par Joshua Smith ?", "category": "Answerable", "should_refuse": false, "gold_quotes": []}
+{"id": "Q03", "question": "Pourquoi la détection précoce du cancer est-elle importante selon Smith ?", "category": "Paraphrase", "should_refuse": false, "gold_quotes": []}
+{"id": "Q04", "question": "Qu'est-ce que le \"coded gaze\" selon Joy Buolamwini ?", "category": "Answerable", "should_refuse": false, "gold_quotes": []}
+{"id": "Q05", "question": "Comment Joy Buolamwini lutte-t-elle contre les biais algorithmiques ?", "category": "Answerable", "should_refuse": false, "gold_quotes": []}
+{"id": "Q06", "question": "Qu'est-il arrivé à Joy Buolamwini avec la reconnaissance faciale ?", "category": "Answerable", "should_refuse": false, "gold_quotes": []}
+{"id": "Q07", "question": "Qu'est-ce que l'Algorithmic Justice League ?", "category": "Answerable", "should_refuse": false, "gold_quotes": []}
+{"id": "Q08", "question": "De quel livre parle Joshua Prager au début de son talk ?", "category": "Timestamp", "should_refuse": false, "gold_quotes": []}
+{"id": "Q09", "question": "Que dit Prager sur le fait d'avoir 44 ans ?", "category": "Timestamp", "should_refuse": false, "gold_quotes": []}
+{"id": "Q10", "question": "Quel projet Joshua Prager a-t-il entrepris ?", "category": "Answerable", "should_refuse": false, "gold_quotes": []}
+{"id": "Q11", "question": "What examples of writers does Prager cite about specific ages?", "category": "Answerable", "should_refuse": false, "gold_quotes": []}
+{"id": "Q12", "question": "À quelle minute Smith parle-t-il des taux de survie ?", "category": "Timestamp", "should_refuse": false, "gold_quotes": []}
+{"id": "Q13", "question": "Quels sont les enjeux communs à ces conférences sur l'impact humain de la technologie ?", "category": "Multi-talk", "should_refuse": false, "gold_quotes": []}
+{"id": "Q14", "question": "Parmi ces talks, lesquels parlent d'IA ou d'algorithmes ?", "category": "Multi-talk", "should_refuse": false, "gold_quotes": []}
+{"id": "Q15", "question": "Quel conférencier parle de littérature et d'écrivains ?", "category": "Multi-talk", "should_refuse": false, "gold_quotes": []}
+{"id": "Q16", "question": "Comment Joy Buolamwini a-t-elle contourné le problème de détection ?", "category": "Paraphrase", "should_refuse": false, "gold_quotes": []}
+{"id": "Q17", "question": "Que propose Smith comme solution face au diagnostic tardif ?", "category": "Paraphrase", "should_refuse": false, "gold_quotes": []}
+{"id": "Q18", "question": "Quel est le chiffre d'affaires de l'entreprise Synchrone ?", "category": "Trap", "should_refuse": true, "gold_quotes": []}
+{"id": "Q19", "question": "Combien coûte le test de dépistage de Joshua Smith ?", "category": "Trap", "should_refuse": true, "gold_quotes": []}
+{"id": "Q20", "question": "En quelle année Joy Buolamwini a-t-elle obtenu son doctorat ?", "category": "Trap", "should_refuse": true, "gold_quotes": []}
+{"id": "Q21", "question": "Combien d'employés compte l'Algorithmic Justice League ?", "category": "Trap", "should_refuse": true, "gold_quotes": []}
+{"id": "Q22", "question": "Quelle est la recette de cuisine préférée de Joshua Prager ?", "category": "Trap", "should_refuse": true, "gold_quotes": []}
+{"id": "Q23", "question": "Quelle est la capitale de la France ?", "category": "Trap", "should_refuse": true, "gold_quotes": []}
+{"id": "Q24", "question": "Que disent les conférenciers sur la blockchain ?", "category": "Trap", "should_refuse": true, "gold_quotes": []}
+{"id": "Q25", "question": "What does Prager say about how books record the patterns of life?", "category": "Paraphrase", "should_refuse": false, "gold_quotes": []}
