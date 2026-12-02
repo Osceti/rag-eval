@@ -22,6 +22,8 @@ def main(argv: list[str] | None = None) -> None:
     r = sub.add_parser("report", help="build the dashboard from a saved run.json")
     r.add_argument("run")
     r.add_argument("-o", "--out", default="space/index.html")
+    r.add_argument("--code-url", help="where the 'Code' button points (default: the GitHub repo)")
+    r.add_argument("--clone-url", help="url shown in the 'Run it yourself' block")
 
     e = sub.add_parser("run", help="evaluate configurations on a corpus and a test set")
     e.add_argument("--corpus", required=True, help="folder of timestamped .txt transcripts")
@@ -36,7 +38,13 @@ def main(argv: list[str] | None = None) -> None:
 
     a = p.parse_args(argv)
     if a.cmd == "report":
-        data = report.render(json.loads(Path(a.run).read_text(encoding="utf-8")), a.out)
+        links = {}
+        if a.code_url:
+            links["code"] = a.code_url
+        if a.clone_url:
+            links["clone"] = a.clone_url
+            links["dir"] = a.clone_url.rstrip("/").split("/")[-1].removesuffix(".git")
+        data = report.render(json.loads(Path(a.run).read_text(encoding="utf-8")), a.out, links)
         rv = data["review"]
         print(f"wrote {a.out}  ·  auto {rv['auto_pass']}/{rv['total']}  ·  manual {rv['manual_pass']}/{rv['total']}")
         return

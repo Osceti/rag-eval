@@ -11,6 +11,8 @@ from .text import language
 TEMPLATE = Path(__file__).resolve().parent.parent / "dashboard" / "template.html"
 DEFAULT_LINKS = {
     "code": "https://github.com/Osceti/rag-eval",
+    "clone": "https://github.com/Osceti/rag-eval.git",
+    "dir": "rag-eval",
     "author": "https://github.com/Osceti",
     "linkedin": "https://www.linkedin.com/in/oscar-zinetti-94b73b382",
 }

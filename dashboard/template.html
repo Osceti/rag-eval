@@ -250,7 +250,7 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding-top: 20px;
 
     <h2>Run it yourself</h2>
     <pre><code>git clone <span id="clone"></span>
-cd rag-eval
+cd <span id="dir"></span>
 python -m rageval report data/ted_v1/run.json   # rebuild this page
 python -m rageval demo                          # offline end-to-end run, no API key
 pytest                                          # tests for every metric</code></pre>
@@ -282,7 +282,8 @@ $("lede").textContent = (M.context ? `I built a question-answering system over $
     ? `It passed every automatic check. Nice, but with only 25 questions a perfect score probably says more about my test than about the system. So I put error bars on everything and went back and read every answer myself.`
     : `What it gets right, where it fails, and how much I trust the numbers.`);
 [["code-link", M.links.code], ["li-link", M.links.linkedin], ["foot-li", M.links.linkedin]].forEach(([id, href]) => { $(id).href = href; });
-$("clone").textContent = M.links.code + ".git";
+$("clone").textContent = M.links.clone;
+$("dir").textContent = M.links.dir;
 
 /* scoreboard */
 const sb = [
