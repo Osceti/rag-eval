@@ -1,0 +1,22 @@
+[project]
+name = "rageval"
+version = "0.2.0"
+description = "A small, hand-written toolkit to evaluate retrieval-augmented question answering"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Oscar Zinetti" }]
+dependencies = []
+
+[project.optional-dependencies]
+gemini = ["google-genai>=1.0"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+rageval = "rageval.cli:main"
+
+[tool.setuptools]
+packages = ["rageval"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
